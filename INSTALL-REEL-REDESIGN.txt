@@ -1,0 +1,29 @@
+MUSEUM OF SOUND — DUA LIPA PRIVATE ARCHIVE REEL REDESIGN
+
+This is a visual correction to the previous archive package.
+
+WHAT CHANGED
+- Rebuilt the photo section as five separate diagonal film-strip reels.
+- Reels move at different speeds, alternate directions and are staggered vertically.
+- Each lane enters with a reveal transition; individual frames float independently.
+- Added film-edge perforations, metallic frame edges, travelling light sweeps, image zoom and a stronger film-grain/print finish.
+- Enlarged the now-playing artwork in the fixed player dock (92px desktop, 58px mobile).
+- Preserved track list, play/pause, previous/next, progress seeking, mute and volume controls.
+- Kept the charcoal, warm-ivory, brass and muted-burgundy editorial palette; no generic purple/blue gradients.
+- Includes all nine optimized Dua Lipa photographs already supplied.
+
+INSTALL
+1. Back up these two files:
+   src/app/artists/dua-lipa/archive/DuaArchiveExperience.tsx
+   src/app/artists/dua-lipa/archive/archive.module.css
+2. Extract this ZIP directly into E:\museum-of-sound.
+3. Allow the two files to replace the existing ones.
+4. Keep the nine image files under:
+   public/images/artists/dua-lipa/archive/
+5. Do NOT replace AudioProvider.tsx for this visual update. Keep the AudioProvider from the previous archive player update.
+6. Restart: npm run dev
+7. Visit: http://localhost:3000/artists/dua-lipa/archive
+
+The reels are continuous CSS marquee animations, not separate video files. Hovering a lane pauses it intentionally; moving the pointer away resumes it. Reduced-motion accessibility settings disable the continuous movement.
+
+The TSX was syntax-transpiled and CSS class references were checked. This package was not run inside the user's local Next.js app.

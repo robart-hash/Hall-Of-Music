@@ -1,929 +1,324 @@
 "use client";
+/* eslint-disable react-hooks/immutability */
 
-import { useEffect, useMemo, useRef } from "react";
-import { useLoader, useFrame } from "@react-three/fiber";
 import { Text } from "@react-three/drei";
-import {
-  TextureLoader,
-  SRGBColorSpace,
-  DoubleSide,
-  ClampToEdgeWrapping,
-} from "three";
-import type { Group, Texture } from "three";
+import { useFrame, useLoader } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
+import * as THREE from "three";
 
-type Exhibit = {
-  artist: string;
+type ExhibitItem = {
   title: string;
   subtitle: string;
-  description: string;
   year: string;
+  description: string;
   color: string;
-  x: number;
-  z: number;
-  rotation: number;
-  portrait?: string;
-  cover?: string;
-  centerpiece?: boolean;
+  artist?: string;
+  genre?: string;
 };
 
-type ExhibitionSelect = (item: {
-  title: string;
-  artist: string;
+type ArtistExhibition = {
+  id: string;
+  name: string;
+  subtitle: string;
   year: string;
   genre: string;
   description: string;
-  color: string;
-}) => void;
+  artist: string;
+  portrait: string | null;
+  cover: string | null;
+  position: [number, number, number];
+  rotation: number;
+  accent: string;
+  secondary: string;
+  dark: string;
+  style: "disco" | "noir" | "soft" | "assam" | "romance" | "monochrome" | "punjabi" | "future";
+};
 
-/* -------------------------------------------------------
-   ALL EIGHT EXHIBITIONS
-------------------------------------------------------- */
-
-const exhibitions: Exhibit[] = [
-  // LEFT WALL — FRONT
+const EXHIBITIONS: ArtistExhibition[] = [
   {
-    artist: "ATIF ASLAM",
-    title: "THE VOICE OF A GENERATION",
-    subtitle: "MELODY / ROMANCE / SOUL",
-    description:
-      "An exhibition celebrating the emotion, melody and powerful vocals of Atif Aslam.",
-    year: "EXHIBITION 006",
-    color: "#65c6cf",
-    x: -9.8,
-    z: 9,
-    rotation: Math.PI / 2,
-    portrait: "/images/artists/atif-aslam.jpg",
+    id: "atif-aslam", name: "ATIF ASLAM", subtitle: "THE VOICE OF A GENERATION", year: "2004 — PRESENT", genre: "ROMANTIC · POP · PLAYBACK",
+    description: "A voice that moves between quiet intimacy and arena-sized emotion. Explore the songs, eras and performances that shaped Atif Aslam's musical journey.", artist: "Atif Aslam",
+    portrait: "/images/artists/atif-aslam.jpg", cover: null, position: [-9.55, 0, 9], rotation: Math.PI / 2,
+    accent: "#e3b86d", secondary: "#f4dfb0", dark: "#21170f", style: "romance",
   },
-
-  // LEFT WALL — CENTRE
   {
-    artist: "DUA LIPA",
-    title: "THE DISCO DIMENSION",
-    subtitle: "CHROME / DISCO FUTURISM",
-    description:
-      "A chrome-lit celebration of modern disco, rhythm and pop spectacle.",
-    year: "EXHIBITION 001",
-    color: "#db69c9",
-    x: -9.8,
-    z: -1,
-    rotation: Math.PI / 2,
-    portrait: "/images/artists/dua-lipa.jpg",
-    cover: "/images/albums/future-nostalgia.jpg",
+    id: "dua-lipa", name: "DUA LIPA", subtitle: "THE DISCO DIMENSION", year: "2015 — PRESENT", genre: "DANCE · POP · DISCO",
+    description: "Chrome, rhythm and a fearless pop futurism. Step into Dua Lipa's dance-floor universe and discover the records that keep it moving.", artist: "Dua Lipa",
+    portrait: "/images/artists/dua-lipa.jpg", cover: "/images/albums/future-nostalgia.jpg", position: [-9.55, 0, -1], rotation: Math.PI / 2,
+    accent: "#ff65c7", secondary: "#8ff7f0", dark: "#170d22", style: "disco",
   },
-
-  // LEFT WALL — BACK
   {
-    artist: "THE NEIGHBOURHOOD",
-    title: "THE ALTERNATIVE AFTERIMAGE",
-    subtitle: "INDIE / ALTERNATIVE / ATMOSPHERE",
-    description:
-      "An atmospheric exhibition inspired by alternative sound, moody textures and cinematic music.",
-    year: "EXHIBITION 008",
-    color: "#b8b9ce",
-    x: -9.8,
-    z: -11,
-    rotation: Math.PI / 2,
-    portrait: "/images/artists/the-neighbourhood.jpg",
+    id: "the-neighbourhood", name: "THE NEIGHBOURHOOD", subtitle: "MONOCHROME AFTERGLOW", year: "2011 — PRESENT", genre: "ALTERNATIVE · INDIE ROCK",
+    description: "A monochrome world of grain, shadow and atmosphere. Explore the textures and emotional landscapes behind The Neighbourhood.", artist: "The Neighbourhood",
+    portrait: "/images/artists/the-neighbourhood.jpg", cover: null, position: [-9.55, 0, -11], rotation: Math.PI / 2,
+    accent: "#e7e7e7", secondary: "#999da5", dark: "#101114", style: "monochrome",
   },
-
-  // BACK WALL
   {
-    artist: "THE WEEKND",
-    title: "AFTER DARK",
-    subtitle: "NEON / NOIR",
-    description:
-      "A cinematic late-night world shaped by dark synths, atmosphere and emotional storytelling.",
-    year: "EXHIBITION 002",
-    color: "#e34b54",
-    x: 0,
-    z: -16.35,
-    rotation: 0,
-    portrait: "/images/artists/the-weeknd.jpg",
-    cover: "/images/albums/after-hours.jpg",
+    id: "the-weeknd", name: "THE WEEKND", subtitle: "AFTER DARK", year: "2009 — PRESENT", genre: "R&B · POP · ALTERNATIVE",
+    description: "A neon-noir descent through red light, late nights and cinematic sound. Enter the darker side of modern pop and R&B.", artist: "The Weeknd",
+    portrait: "/images/artists/the-weeknd.jpg", cover: "/images/albums/after-hours.jpg", position: [0, 0, -16.28], rotation: 0,
+    accent: "#ff3b45", secondary: "#a80e28", dark: "#16080c", style: "noir",
   },
-
-  // CENTRE OF THE MUSEUM
   {
-    artist: "ZUBEEN GARG",
-    title: "THE SOUL OF ASSAM",
-    subtitle: "CULTURE / MEMORY / HERITAGE",
-    description:
-      "A tribute to Assamese music, memory and the enduring musical legacy of Zubeen Garg.",
-    year: "EXHIBITION 004",
-    color: "#d5a45c",
-    x: 0,
-    z: -3,
-    rotation: 0,
-    portrait: "/images/artists/zubeen-garg.jpg",
-    centerpiece: true,
+    id: "zubeen-garg", name: "ZUBEEN GARG", subtitle: "THE SOUL OF ASSAM", year: "1992 — PRESENT", genre: "ASSAMESE · FOLK · PLAYBACK",
+    description: "A celebration of a distinctive voice and a cultural legacy. Explore the songs, stories and musical worlds of Zubeen Garg.", artist: "Zubeen Garg",
+    portrait: "/images/artists/zubeen-garg.jpg", cover: null, position: [0, 0, -3.1], rotation: 0,
+    accent: "#e9a849", secondary: "#efcf85", dark: "#21150b", style: "assam",
   },
-
-  // RIGHT WALL — FRONT
   {
-    artist: "KARAN AUJLA",
-    title: "THE PUNJABI SOUND",
-    subtitle: "HIP-HOP / PUNJABI / CULTURE",
-    description:
-      "A contemporary world of Punjabi music, lyrical identity and modern sound.",
-    year: "EXHIBITION 007",
-    color: "#c18a4f",
-    x: 9.8,
-    z: 8,
-    rotation: -Math.PI / 2,
-    portrait: "/images/artists/karan-aujla.jpg",
+    id: "karan-aujla", name: "KARAN AUJLA", subtitle: "THE MODERN PUNJABI SOUND", year: "2014 — PRESENT", genre: "PUNJABI · HIP-HOP · POP",
+    description: "A modern Punjabi sound built on sharp writing, confidence and heavy rhythm. Discover the artist's evolving musical identity.", artist: "Karan Aujla",
+    portrait: "/images/artists/karan-aujla.jpg", cover: null, position: [9.55, 0, 8], rotation: -Math.PI / 2,
+    accent: "#c4ed6d", secondary: "#d5b46d", dark: "#11150e", style: "punjabi",
   },
-
-  // RIGHT WALL — CENTRE
   {
-    artist: "JUSTIN BIEBER",
-    title: "THE EVOLUTION",
-    subtitle: "IDENTITY / SOUND / MEMORY",
-    description:
-      "An evolving portrait of sound, identity and the musical chapters of Justin Bieber.",
-    year: "EXHIBITION 003",
-    color: "#78a9e8",
-    x: 9.8,
-    z: -1,
-    rotation: -Math.PI / 2,
-    portrait: "/images/artists/justin-bieber.jpg",
+    id: "justin-bieber", name: "JUSTIN BIEBER", subtitle: "THE EVOLUTION", year: "2008 — PRESENT", genre: "POP · R&B",
+    description: "From early pop beginnings to a more introspective sound, trace the changing eras and emotional chapters of Justin Bieber.", artist: "Justin Bieber",
+    portrait: "/images/artists/justin-bieber.jpg", cover: null, position: [9.55, 0, -1], rotation: -Math.PI / 2,
+    accent: "#8fcaff", secondary: "#d9efff", dark: "#101d2c", style: "soft",
   },
-
-  // RIGHT WALL — REAR CORNER
   {
-    artist: "FUTURE ARTISTS",
-    title: "THE LEGACY WING",
-    subtitle: "THE NEXT GENERATION",
-    description:
-      "A living exhibition for emerging artists, new sounds and future musical worlds.",
-    year: "EXHIBITION 005",
-    color: "#9b88ed",
-    x: 9.7,
-    z: -13.2,
-    rotation: -Math.PI / 2,
+    id: "future-artists", name: "FUTURE ARTISTS", subtitle: "THE LEGACY WING", year: "ALWAYS EVOLVING", genre: "NEW VOICES · NEW WORLDS",
+    description: "An open exhibition for the next generation of artists. This space is ready for new sounds, stories and discoveries.", artist: "Future Artists",
+    portrait: null, cover: null, position: [9.55, 0, -13.2], rotation: -Math.PI / 2,
+    accent: "#b58aff", secondary: "#5de5e0", dark: "#11111e", style: "future",
   },
 ];
 
-/* -------------------------------------------------------
-   FLOATING 3D ARTIST NAME
-------------------------------------------------------- */
-
-function FloatingArtistName({
-  name,
-  color,
-  z = 0.36,
-}: {
-  name: string;
-  color: string;
-  z?: number;
-}) {
-  const nameRef = useRef<Group>(null);
-
-  useFrame((state) => {
-    if (!nameRef.current) return;
-
-    const time = state.clock.elapsedTime;
-
-    // Gentle floating animation
-    nameRef.current.position.y =
-      0.55 + Math.sin(time * 1.3) * 0.07;
-
-    // Very subtle movement
-    nameRef.current.rotation.z =
-      Math.sin(time * 0.7) * 0.008;
-  });
-
-  const fontSize = name.length > 14 ? 0.25 : 0.34;
-
-  const textProps = {
-    fontSize,
-    fontWeight: "bold" as const,
-    letterSpacing: 0.025,
-    anchorX: "center" as const,
-    anchorY: "middle" as const,
-    textAlign: "center" as const,
-    maxWidth: 4.7,
-  };
-
-  return (
-    <group ref={nameRef} position={[0, 0.55, z]}>
-      {/* Dark depth layer */}
-      <Text
-        {...textProps}
-        position={[0, 0, -0.06]}
-        color="#09090c"
-      >
-        {name}
-      </Text>
-
-      {/* Exhibition-colour depth layer */}
-      <Text
-        {...textProps}
-        position={[0, 0, -0.03]}
-        color={color}
-      >
-        {name}
-      </Text>
-
-      {/* Main bold lettering */}
-      <Text
-        {...textProps}
-        position={[0, 0, 0.005]}
-        color="#fff0d8"
-        outlineWidth={0.012}
-        outlineColor="#17110b"
-      >
-        {name}
-      </Text>
-    </group>
-  );
+function usePortrait(path: string | null) {
+  const texture = useLoader(THREE.TextureLoader, path || "/images/artists/justin-bieber.jpg");
+  useEffect(() => {
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 8;
+    texture.needsUpdate = true;
+  }, [texture]);
+  return texture;
 }
 
-/* -------------------------------------------------------
-   VINYL DISC
-------------------------------------------------------- */
+function PortraitArtwork({ path, color }: { path: string | null; color: string }) {
+  const sourceTexture = usePortrait(path);
+  const displayTexture = useMemo(() => sourceTexture.clone(), [sourceTexture]);
 
-function VinylDisc({
-  color,
-  portraitTexture,
-  coverTexture,
-}: {
-  color: string;
-  portraitTexture?: Texture;
-  coverTexture?: Texture;
-}) {
-  const vinylRef = useRef<Group>(null);
-
-  useFrame((_, delta) => {
-    if (vinylRef.current) {
-      vinylRef.current.rotation.z += delta * 0.65;
-    }
-  });
-
-  return (
-    <group
-      ref={vinylRef}
-      position={[1.35, 3.4, 0.48]}
-      scale={1.12}
-    >
-      {/* Thick vinyl body */}
-      <mesh rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[1.42, 1.42, 0.16, 128]} />
-        <meshStandardMaterial
-          color="#090a0e"
-          metalness={0.8}
-          roughness={0.22}
-        />
-      </mesh>
-
-      {/* Vinyl grooves */}
-      {[0.48, 0.62, 0.76, 0.9, 1.04, 1.18, 1.31].map(
-        (radius) => (
-          <mesh
-            key={radius}
-            position={[0, 0, 0.087]}
-          >
-            <torusGeometry args={[radius, 0.009, 8, 128]} />
-            <meshStandardMaterial
-              color="#777985"
-              metalness={0.9}
-              roughness={0.28}
-            />
-          </mesh>
-        ),
-      )}
-
-      {/* Front centre label */}
-      <mesh position={[0, 0, 0.095]}>
-        <circleGeometry args={[0.43, 64]} />
-        <meshStandardMaterial
-          color={color}
-          metalness={0.45}
-          roughness={0.3}
-        />
-      </mesh>
-
-      {/* Portrait on front label */}
-      {portraitTexture && (
-        <mesh position={[0, 0, 0.101]}>
-          <circleGeometry args={[0.36, 64]} />
-          <meshBasicMaterial
-            map={portraitTexture}
-            toneMapped={false}
-          />
-        </mesh>
-      )}
-
-      {/* Reverse centre label */}
-      <mesh
-        position={[0, 0, -0.095]}
-        rotation={[0, Math.PI, 0]}
-      >
-        <circleGeometry args={[0.43, 64]} />
-        <meshStandardMaterial
-          color={color}
-          metalness={0.45}
-          roughness={0.3}
-        />
-      </mesh>
-
-      {/* Album artwork on reverse */}
-      {coverTexture && (
-        <mesh
-          position={[0, 0, -0.101]}
-          rotation={[0, Math.PI, 0]}
-        >
-          <circleGeometry args={[0.36, 64]} />
-          <meshBasicMaterial
-            map={coverTexture}
-            toneMapped={false}
-          />
-        </mesh>
-      )}
-
-      {/* Spindle holes */}
-      <mesh position={[0, 0, 0.108]}>
-        <circleGeometry args={[0.045, 32]} />
-        <meshBasicMaterial color="#e6d8bd" />
-      </mesh>
-
-      <mesh
-        position={[0, 0, -0.108]}
-        rotation={[0, Math.PI, 0]}
-      >
-        <circleGeometry args={[0.045, 32]} />
-        <meshBasicMaterial color="#e6d8bd" />
-      </mesh>
-    </group>
-  );
-}
-
-/* -------------------------------------------------------
-   LOAD ARTIST VINYL TEXTURES
-------------------------------------------------------- */
-
-function RotatingVinyl({
-  color,
-  portraitPath,
-  coverPath,
-}: {
-  color: string;
-  portraitPath: string;
-  coverPath?: string;
-}) {
-  const paths = coverPath
-    ? [portraitPath, coverPath]
-    : [portraitPath];
-
-  const textures = useLoader(
-    TextureLoader,
-    paths,
-  ) as Texture[];
-
-  const portraitTexture = textures[0];
-  const coverTexture = textures[1];
-
-  portraitTexture.colorSpace = SRGBColorSpace;
-
-  if (coverTexture) {
-    coverTexture.colorSpace = SRGBColorSpace;
-  }
-
-  return (
-    <VinylDisc
-      color={color}
-      portraitTexture={portraitTexture}
-      coverTexture={coverTexture}
-    />
-  );
-}
-
-/* Plain vinyl for Future Artists */
-function PlainRotatingVinyl({
-  color,
-}: {
-  color: string;
-}) {
-  return <VinylDisc color={color} />;
-}
-
-/* -------------------------------------------------------
-   ARTIST PORTRAIT
-------------------------------------------------------- */
-
-function ArtistPortrait({
-  path,
-  color,
-}: {
-  path: string;
-  color: string;
-}) {
-  const texture = useLoader(TextureLoader, path);
-
-  const fittedTexture = useMemo(() => {
-    const copy = texture.clone();
-
-    copy.colorSpace = SRGBColorSpace;
-    copy.wrapS = ClampToEdgeWrapping;
-    copy.wrapT = ClampToEdgeWrapping;
-
-    const imageAspect =
-      copy.image.width / copy.image.height;
-
-    const frameWidth = 2.75;
-    const frameHeight = 4.85;
+  // Fill the portrait window like object-fit: cover. Crop the texture instead
+  // of stretching the artist photograph to match the frame.
+  useEffect(() => {
+    const image = displayTexture.image as { width?: number; height?: number } | undefined;
+    const imageAspect = image?.width && image?.height ? image.width / image.height : 1;
+    const frameWidth = 2.28;
+    const frameHeight = 4.2;
     const frameAspect = frameWidth / frameHeight;
 
-    // Crop image to fit without stretching.
+    displayTexture.colorSpace = THREE.SRGBColorSpace;
+    displayTexture.anisotropy = 8;
+    displayTexture.wrapS = THREE.ClampToEdgeWrapping;
+    displayTexture.wrapT = THREE.ClampToEdgeWrapping;
+
     if (imageAspect > frameAspect) {
       const visibleWidth = frameAspect / imageAspect;
-
-      copy.repeat.set(visibleWidth, 1);
-      copy.offset.set((1 - visibleWidth) / 2, 0);
+      displayTexture.repeat.set(visibleWidth, 1);
+      displayTexture.offset.set((1 - visibleWidth) / 2, 0);
     } else {
       const visibleHeight = imageAspect / frameAspect;
-
-      copy.repeat.set(1, visibleHeight);
-      copy.offset.set(0, (1 - visibleHeight) / 2);
+      displayTexture.repeat.set(1, visibleHeight);
+      displayTexture.offset.set(0, (1 - visibleHeight) / 2);
     }
 
-    copy.needsUpdate = true;
+    displayTexture.needsUpdate = true;
+    return () => displayTexture.dispose();
+  }, [displayTexture]);
 
-    return copy;
-  }, [texture]);
-
-  useEffect(() => {
-    return () => {
-      fittedTexture.dispose();
-    };
-  }, [fittedTexture]);
-
-  return (
-    <group position={[-1.35, 3.4, 0.15]}>
-      {/* Outer gold frame */}
-      <mesh position={[0, 0, -0.045]}>
-        <boxGeometry args={[3.05, 5.15, 0.16]} />
-        <meshStandardMaterial
-          color="#b99a68"
-          metalness={0.92}
-          roughness={0.2}
-        />
-      </mesh>
-
-      {/* Dark inset border */}
-      <mesh position={[0, 0, 0.045]}>
-        <boxGeometry args={[2.88, 4.98, 0.07]} />
-        <meshStandardMaterial
-          color="#090a0e"
-          metalness={0.6}
-          roughness={0.25}
-        />
-      </mesh>
-
-      {/* Artist portrait */}
-      <mesh position={[0, 0, 0.09]}>
-        <planeGeometry args={[2.75, 4.85]} />
-        <meshBasicMaterial
-          map={fittedTexture}
-          toneMapped={false}
-          side={DoubleSide}
-        />
-      </mesh>
-
-      {/* Coloured accent border */}
-      <mesh position={[0, 0, 0.14]}>
-        <boxGeometry args={[2.79, 4.89, 0.015]} />
-        <meshBasicMaterial
-          color={color}
-          wireframe
-        />
-      </mesh>
-    </group>
-  );
-}
-
-/* -------------------------------------------------------
-   FUTURE ARTISTS ARTWORK
-------------------------------------------------------- */
-
-function FutureArtistsArtwork({
-  color,
-}: {
-  color: string;
-}) {
-  return (
-    <group position={[-1.35, 3.4, 0.15]}>
+  if (!path) return (
+    <group position={[-1.25, 3.65, 0.28]}>
       <mesh>
-        <planeGeometry args={[2.75, 4.85]} />
-        <meshStandardMaterial
-          color="#171522"
-          metalness={0.6}
-          roughness={0.3}
-          side={DoubleSide}
-        />
+        <icosahedronGeometry args={[1.13, 2]} />
+        <meshStandardMaterial color={color} metalness={0.6} roughness={0.23} emissive={color} emissiveIntensity={0.24} wireframe />
       </mesh>
-
-      <mesh position={[0, 0, 0.06]}>
-        <torusGeometry args={[1.05, 0.035, 12, 96]} />
-        <meshStandardMaterial
-          color={color}
-          metalness={0.8}
-          emissive={color}
-          emissiveIntensity={0.8}
-        />
-      </mesh>
-
-      <mesh position={[0, 0, 0.12]}>
-        <icosahedronGeometry args={[0.65, 2]} />
-        <meshPhysicalMaterial
-          color={color}
-          metalness={0.65}
-          roughness={0.18}
-          wireframe
-          emissive={color}
-          emissiveIntensity={0.3}
-        />
+      <mesh rotation={[0.3, 0.4, 0]}>
+        <torusGeometry args={[1.45, 0.035, 8, 80]} />
+        <meshBasicMaterial color="#8b78e9" />
       </mesh>
     </group>
   );
-}
-
-/* -------------------------------------------------------
-   SHARED EXHIBITION SELECTION
-------------------------------------------------------- */
-
-function selectExhibition(
-  exhibit: Exhibit,
-  onSelect: ExhibitionSelect,
-) {
-  onSelect({
-    title: exhibit.title,
-    artist: exhibit.artist,
-    year: exhibit.year,
-    genre: exhibit.subtitle,
-    description: exhibit.description,
-    color: exhibit.color,
-  });
-}
-
-/* -------------------------------------------------------
-   ZUBEEN GARG — FREESTANDING CENTREPIECE
-------------------------------------------------------- */
-
-function CenterpieceInstallation({
-  exhibit,
-  onSelect,
-}: {
-  exhibit: Exhibit;
-  onSelect: ExhibitionSelect;
-}) {
-  const handleClick = (
-    event: { stopPropagation: () => void },
-  ) => {
-    event.stopPropagation();
-    selectExhibition(exhibit, onSelect);
-  };
 
   return (
-    <group position={[exhibit.x, 0, exhibit.z]}>
-      {/* Circular floor platform */}
-      <mesh position={[0, 0.17, 0]}>
-        <cylinderGeometry args={[3.45, 3.45, 0.34, 128]} />
-        <meshStandardMaterial
-          color="#17140f"
-          metalness={0.82}
-          roughness={0.27}
-        />
+    <group position={[-1.25, 3.65, 0.28]}>
+      {/* Deep inset mount behind the photograph */}
+      <mesh position={[0, 0, -0.065]}>
+        <planeGeometry args={[2.48, 4.4]} />
+        <meshStandardMaterial color="#05070a" metalness={0.58} roughness={0.28} />
       </mesh>
-
-      {/* Outer gold ring */}
-      <mesh
-        position={[0, 0.35, 0]}
-        rotation={[Math.PI / 2, 0, 0]}
-      >
-        <torusGeometry args={[3.28, 0.045, 12, 128]} />
-        <meshStandardMaterial
-          color="#d5a45c"
-          metalness={0.95}
-          roughness={0.17}
-          emissive="#8f642e"
-          emissiveIntensity={0.2}
-        />
+      {/* Portrait fills the complete inner frame; the source image is cropped, never distorted. */}
+      <mesh position={[0, 0, -0.012]}>
+        <planeGeometry args={[2.28, 4.2]} />
+        <meshBasicMaterial map={displayTexture} toneMapped={false} />
       </mesh>
-
-      {/* Inner platform ring */}
-      <mesh
-        position={[0, 0.35, 0]}
-        rotation={[Math.PI / 2, 0, 0]}
-      >
-        <torusGeometry args={[3.05, 0.018, 8, 128]} />
-        <meshStandardMaterial
-          color="#b99a68"
-          metalness={0.9}
-          roughness={0.2}
-        />
-      </mesh>
-
-      {/* Central backing */}
-      <mesh position={[0, 3.25, 0]}>
-        <boxGeometry args={[6.2, 6.4, 0.22]} />
-        <meshStandardMaterial
-          color="#101116"
-          metalness={0.72}
-          roughness={0.28}
-        />
-      </mesh>
-
-      {/* Gold side supports */}
-      {[-3.05, 3.05].map((x) => (
-        <mesh
-          key={x}
-          position={[x, 3.25, 0]}
-        >
-          <boxGeometry args={[0.16, 6.5, 0.36]} />
-          <meshStandardMaterial
-            color="#c1a16b"
-            metalness={0.92}
-            roughness={0.19}
-          />
+      {/* Individual exhibition-colour frame, matching the earlier museum panels. */}
+      {[-1, 1].map((side) => (
+        <mesh key={`portrait-rail-${side}`} position={[side * 1.205, 0, 0.035]}>
+          <boxGeometry args={[0.075, 4.4, 0.075]} />
+          <meshStandardMaterial color={color} metalness={0.88} roughness={0.2} emissive={color} emissiveIntensity={0.1} />
         </mesh>
       ))}
-
-      {/* Top and bottom gold trim */}
-      {[0.05, 6.45].map((y) => (
-        <mesh
-          key={y}
-          position={[0, y, 0]}
-        >
-          <boxGeometry args={[6.25, 0.14, 0.36]} />
-          <meshStandardMaterial
-            color="#c1a16b"
-            metalness={0.92}
-            roughness={0.19}
-          />
+      {[-1, 1].map((side) => (
+        <mesh key={`portrait-cap-${side}`} position={[0, side * 2.165, 0.035]}>
+          <boxGeometry args={[2.48, 0.075, 0.075]} />
+          <meshStandardMaterial color={color} metalness={0.86} roughness={0.22} />
         </mesh>
       ))}
-
-      {/* FRONT SIDE */}
-      {exhibit.portrait && (
-        <group position={[0, 0, 0.2]}>
-          <ArtistPortrait
-            path={exhibit.portrait}
-            color={exhibit.color}
-          />
-
-          <RotatingVinyl
-            color={exhibit.color}
-            portraitPath={exhibit.portrait}
-          />
-
-          <FloatingArtistName
-            name={exhibit.artist}
-            color={exhibit.color}
-            z={0.42}
-          />
-        </group>
-      )}
-
-      {/* BACK SIDE */}
-      {exhibit.portrait && (
-        <group
-          position={[0, 0, -0.2]}
-          rotation={[0, Math.PI, 0]}
-        >
-          <ArtistPortrait
-            path={exhibit.portrait}
-            color={exhibit.color}
-          />
-
-          <RotatingVinyl
-            color={exhibit.color}
-            portraitPath={exhibit.portrait}
-          />
-
-          <FloatingArtistName
-            name={exhibit.artist}
-            color={exhibit.color}
-            z={0.42}
-          />
-        </group>
-      )}
-
-      {/* Front exhibition lighting */}
-      <pointLight
-        position={[0, 5.5, 2.4]}
-        intensity={28}
-        distance={12}
-        color={exhibit.color}
-      />
-
-      <pointLight
-        position={[-2, 4.5, 2]}
-        intensity={10}
-        distance={7}
-        color="#f2d6a0"
-      />
-
-      {/* Back exhibition lighting */}
-      <pointLight
-        position={[0, 5.5, -2.4]}
-        intensity={28}
-        distance={12}
-        color={exhibit.color}
-      />
-
-      <pointLight
-        position={[2, 4.5, -2]}
-        intensity={10}
-        distance={7}
-        color="#f2d6a0"
-      />
-
-      {/* Invisible click surface — front */}
-      <mesh
-        position={[0, 3.25, 1.15]}
-        onClick={handleClick}
-        >
-        <planeGeometry args={[6.1, 6.4]} />
-        <meshBasicMaterial
-          transparent
-          opacity={0}
-          depthWrite={false}
-          side={DoubleSide}
-        />
-      </mesh>
-
-      {/* Invisible click surface — back */}
-      <mesh
-        position={[0, 3.25, -1.15]}
-        onClick={handleClick}
-        >
-        <planeGeometry args={[6.1, 6.4]} />
-        <meshBasicMaterial
-          transparent
-          opacity={0}
-          depthWrite={false}
-          side={DoubleSide}
-        />
+      {[-1, 1].map((x) => [-1, 1].map((y) => (
+        <mesh key={`portrait-corner-${x}-${y}`} position={[x * 1.16, y * 2.11, 0.082]}>
+          <boxGeometry args={[0.13, 0.13, 0.045]} />
+          <meshStandardMaterial color="#f1d59a" metalness={0.92} roughness={0.18} />
+        </mesh>
+      )))}
+      <mesh position={[0, 0, 0.018]}>
+        <planeGeometry args={[2.3, 4.22]} />
+        <meshBasicMaterial color="#ffffff" wireframe transparent opacity={0.018} />
       </mesh>
     </group>
   );
 }
 
-/* -------------------------------------------------------
-   REGULAR WALL EXHIBITIONS
-------------------------------------------------------- */
+function VinylDisc({ color, cover, centerText }: { color: string; cover: string | null; centerText: string }) {
+  const ref = useRef<THREE.Group | null>(null);
+  const loadedTexture = useLoader(THREE.TextureLoader, cover || "/images/albums/future-nostalgia.jpg");
+  const labelTexture = cover ? loadedTexture : null;
+  useEffect(() => {
+    loadedTexture.colorSpace = THREE.SRGBColorSpace;
+    loadedTexture.anisotropy = 8;
+    loadedTexture.needsUpdate = true;
+  }, [loadedTexture]);
+  useFrame((_, delta) => { if (ref.current) ref.current.rotation.z += delta * 0.34; });
+  return (
+    <group ref={ref} position={[1.18, 3.58, 0.42]}>
+      <mesh rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[1.22, 1.22, 0.105, 80]} /><meshStandardMaterial color="#101115" metalness={0.42} roughness={0.31} /></mesh>
+      {Array.from({ length: 11 }, (_, i) => <mesh key={i} position={[0, 0, 0.056 + i * 0.0007]}><torusGeometry args={[0.48 + i * 0.064, 0.008, 4, 96]} /><meshStandardMaterial color={i % 2 ? "#46484e" : "#24262b"} metalness={0.75} roughness={0.3} /></mesh>)}
+      <mesh position={[0, 0, 0.062]}><circleGeometry args={[0.49, 56]} />{labelTexture ? <meshBasicMaterial map={labelTexture} toneMapped={false} /> : <meshStandardMaterial color={color} metalness={0.35} roughness={0.35} />}</mesh>
+      {!cover && <Text position={[0, 0, 0.074]} fontSize={0.105} maxWidth={0.78} textAlign="center" color="#17131a" anchorX="center" anchorY="middle">{centerText}</Text>}
+      <mesh position={[0, 0, 0.068]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.075, 0.075, 0.014, 24]} /><meshStandardMaterial color="#c5c6c8" metalness={0.9} roughness={0.2} /></mesh>
+      <mesh position={[0, 0, 0.078]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.024, 0.024, 0.017, 16]} /><meshBasicMaterial color="#07080b" /></mesh>
+    </group>
+  );
+}
 
-function ExhibitionInstallation({
-  exhibit,
-  onSelect,
-}: {
-  exhibit: Exhibit;
-  onSelect: ExhibitionSelect;
-}) {
-  // Zubeen gets the central freestanding installation.
-  if (exhibit.centerpiece) {
-    return (
-      <CenterpieceInstallation
-        exhibit={exhibit}
-        onSelect={onSelect}
-      />
-    );
+function AccentDetails({ style, accent, secondary }: { style: ArtistExhibition["style"]; accent: string; secondary: string }) {
+  switch (style) {
+    case "disco":
+      return <group>
+        {[0.95, 1.38, 1.82].map((r, i) => <mesh key={r} position={[1.18, 3.58, 0.14 - i * 0.01]} rotation={[0, 0, i * 0.38]}><torusGeometry args={[r, 0.025, 8, 72]} /><meshStandardMaterial color={i % 2 ? secondary : accent} metalness={0.9} roughness={0.14} emissive={accent} emissiveIntensity={0.35} /></mesh>)}
+        {Array.from({ length: 12 }, (_, i) => <mesh key={i} position={[Math.cos(i * Math.PI / 6) * 2.15, 3.55 + Math.sin(i * Math.PI / 6) * 2.15, 0.28]}><sphereGeometry args={[0.045, 8, 8]} /><meshBasicMaterial color={i % 2 ? secondary : accent} /></mesh>)}
+      </group>;
+    case "noir":
+      return <group>
+        <mesh position={[1.18, 3.58, 0.15]}><torusGeometry args={[1.66, 0.035, 8, 88]} /><meshBasicMaterial color={accent} /></mesh>
+        {[0, 1, 2].map((i) => <mesh key={i} position={[0, 1.05 + i * 0.13, 0.22]}><boxGeometry args={[4.55 - i * 0.3, 0.018, 0.025]} /><meshBasicMaterial color={i === 1 ? accent : secondary} /></mesh>)}
+      </group>;
+    case "soft":
+      return <group>
+        <mesh position={[1.18, 3.58, 0.1]}><torusGeometry args={[1.62, 0.04, 8, 72]} /><meshStandardMaterial color={secondary} transparent opacity={0.6} metalness={0.4} roughness={0.2} /></mesh>
+        <mesh position={[-1.2, 3.6, 0.11]}><torusGeometry args={[1.88, 0.025, 8, 72]} /><meshBasicMaterial color={accent} transparent opacity={0.6} /></mesh>
+        <mesh position={[0, 5.98, 0.17]}><sphereGeometry args={[0.07, 12, 10]} /><meshBasicMaterial color={secondary} /></mesh>
+      </group>;
+    case "assam":
+      return <group>
+        {[-1.9, -1.45, -1, -0.55, -0.1, 0.35, 0.8, 1.25, 1.7, 2.15].map((x, i) => <mesh key={x} position={[x, 6.05, 0.24]} rotation={[0, 0, Math.PI / 4]}><boxGeometry args={[0.16, 0.16, 0.035]} /><meshStandardMaterial color={i % 2 ? secondary : accent} metalness={0.65} roughness={0.3} /></mesh>)}
+        {[0, 1, 2, 3].map((i) => <mesh key={i} position={[0, 2.12 + i * 0.13, 0.23]}><boxGeometry args={[4.58, 0.025, 0.025]} /><meshBasicMaterial color={i % 2 ? secondary : accent} /></mesh>)}
+        <mesh position={[0, 3.58, 0.12]}><torusGeometry args={[1.7, 0.03, 8, 72]} /><meshStandardMaterial color={accent} metalness={0.7} roughness={0.3} /></mesh>
+      </group>;
+    case "romance":
+      return <group>
+        {[1.35, 1.58, 1.82].map((r, i) => <mesh key={r} position={[1.18, 3.58, 0.1 - i * 0.01]}><torusGeometry args={[r, 0.022, 8, 72]} /><meshStandardMaterial color={i === 1 ? secondary : accent} metalness={0.82} roughness={0.22} /></mesh>)}
+        <mesh position={[0, 1.96, 0.24]}><boxGeometry args={[4.48, 0.03, 0.025]} /><meshBasicMaterial color={accent} /></mesh>
+      </group>;
+    case "monochrome":
+      return <group>
+        {[-1.8, -1.2, -0.6, 0, 0.6, 1.2, 1.8].map((x, i) => <mesh key={x} position={[x, 3.6, 0.17]}><boxGeometry args={[0.025, 5.1, 0.025]} /><meshBasicMaterial color={i % 2 ? accent : secondary} transparent opacity={0.7} /></mesh>)}
+        <mesh position={[1.18, 3.58, 0.15]}><torusGeometry args={[1.55, 0.025, 8, 72]} /><meshBasicMaterial color={secondary} /></mesh>
+      </group>;
+    case "punjabi":
+      return <group>
+        {[-1.7, -0.9, -0.1, 0.7, 1.5].map((x, i) => <mesh key={x} position={[x, 3.58, 0.18]} rotation={[0, 0, i % 2 ? -0.45 : 0.45]}><boxGeometry args={[0.12, 5.3, 0.04]} /><meshStandardMaterial color={i % 2 ? secondary : accent} metalness={0.7} roughness={0.28} /></mesh>)}
+        <mesh position={[1.18, 3.58, 0.14]}><torusGeometry args={[1.58, 0.045, 8, 72]} /><meshStandardMaterial color={accent} metalness={0.8} roughness={0.2} emissive={accent} emissiveIntensity={0.15} /></mesh>
+      </group>;
+    default:
+      return <group>
+        <mesh position={[1.18, 3.58, 0.2]} rotation={[0.25, 0.35, 0.15]}><icosahedronGeometry args={[1.55, 1]} /><meshStandardMaterial color={accent} metalness={0.8} roughness={0.2} wireframe emissive={accent} emissiveIntensity={0.24} /></mesh>
+        <mesh position={[1.18, 3.58, 0.25]}><torusGeometry args={[1.9, 0.025, 8, 80]} /><meshBasicMaterial color={secondary} /></mesh>
+      </group>;
   }
+}
+
+function ArtistPanel({ exhibition, onSelect, centerpiece = false, number }: {
+  exhibition: ArtistExhibition;
+  onSelect: (item: ExhibitItem) => void;
+  centerpiece?: boolean;
+  number: string;
+}) {
+  const floating = useRef<THREE.Group | null>(null);
+  useFrame(({ clock }, delta) => {
+    if (!floating.current) return;
+    const phase = Number(number) * 0.72;
+    const floatTarget = Math.sin(clock.elapsedTime * 0.34 + phase) * 0.018;
+    floating.current.position.y = THREE.MathUtils.damp(
+      floating.current.position.y,
+      floatTarget,
+      2.6,
+      Math.min(delta, 0.05)
+    );
+  });
+  const width = centerpiece ? 5.9 : 5.05;
+  const height = centerpiece ? 6.75 : 6.35;
+  const handleClick = () => onSelect({
+    title: exhibition.name, subtitle: exhibition.subtitle, year: exhibition.year,
+    description: exhibition.description, color: exhibition.accent,
+    artist: exhibition.artist, genre: exhibition.genre,
+  });
 
   return (
-    <group
-      position={[exhibit.x, 0, exhibit.z]}
-      rotation={[0, exhibit.rotation, 0]}
-    >
-      {/* Dark backing panel */}
-      <mesh position={[0, 3.25, -0.16]}>
-        <boxGeometry args={[5.1, 6.35, 0.28]} />
-        <meshStandardMaterial
-          color="#101116"
-          metalness={0.65}
-          roughness={0.3}
-        />
-      </mesh>
-
-      {/* Metallic side frames */}
-      {[-2.55, 2.55].map((x) => (
-        <mesh
-          key={x}
-          position={[x, 3.25, 0.05]}
-        >
-          <boxGeometry args={[0.11, 6.5, 0.24]} />
-          <meshStandardMaterial
-            color="#b89a69"
-            metalness={0.9}
-            roughness={0.2}
-          />
+    <group position={exhibition.position} rotation={[0, exhibition.rotation, 0]}>
+      {centerpiece && <group position={[0, 0.25, -0.14]}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}><cylinderGeometry args={[3.1, 3.25, 0.22, 72]} /><meshStandardMaterial color="#17130f" metalness={0.45} roughness={0.24} /></mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.15, 0]}><torusGeometry args={[2.75, 0.045, 8, 80]} /><meshStandardMaterial color={exhibition.accent} metalness={0.9} roughness={0.18} /></mesh>
+        <mesh position={[0, 0.3, 0]}><cylinderGeometry args={[2.8, 2.8, 0.35, 64]} /><meshStandardMaterial color={exhibition.dark} metalness={0.45} roughness={0.35} /></mesh>
+      </group>}
+      <group ref={floating}>
+        <mesh position={[0, 3.25, -0.12]}><boxGeometry args={[width, height, 0.36]} /><meshStandardMaterial color={exhibition.dark} metalness={0.52} roughness={0.31} /></mesh>
+        <mesh position={[0, 3.25, 0.075]}><boxGeometry args={[width - 0.13, height - 0.13, 0.055]} /><meshStandardMaterial color="#090c10" metalness={0.22} roughness={0.52} /></mesh>
+        {/* Double-line frame and restrained corner hardware */}
+        {[-width / 2 + 0.07, width / 2 - 0.07].map((x) => <mesh key={x} position={[x, 3.25, 0.14]}><boxGeometry args={[0.055, height - 0.12, 0.05]} /><meshStandardMaterial color={exhibition.accent} metalness={0.86} roughness={0.22} emissive={exhibition.accent} emissiveIntensity={0.12} /></mesh>)}
+        {[-height / 2 + 0.07, height / 2 - 0.07].map((y) => <mesh key={y} position={[0, 3.25 + y, 0.14]}><boxGeometry args={[width - 0.12, 0.055, 0.05]} /><meshStandardMaterial color={exhibition.secondary} metalness={0.78} roughness={0.25} /></mesh>)}
+        {[-1, 1].map((x) => [-1, 1].map((y) => <mesh key={`${x}-${y}`} position={[x * (width / 2 - 0.19), 3.25 + y * (height / 2 - 0.19), 0.2]}><sphereGeometry args={[0.075, 12, 10]} /><meshStandardMaterial color={exhibition.secondary} metalness={0.9} roughness={0.2} /></mesh>))}
+        <AccentDetails style={exhibition.style} accent={exhibition.accent} secondary={exhibition.secondary} />
+        <PortraitArtwork path={exhibition.portrait} color={exhibition.accent} />
+        <VinylDisc color={exhibition.accent} cover={exhibition.cover} centerText={exhibition.name.split(" ")[0]} />
+        <Text position={[0, 1.13, 0.31]} fontSize={centerpiece ? 0.37 : 0.31} maxWidth={width - 0.55} textAlign="center" anchorX="center" anchorY="middle" color="#f5ecdc" letterSpacing={0.045} outlineWidth={0.008} outlineColor="#06080c">
+          {exhibition.name}
+        </Text>
+        <Text position={[0, 0.82, 0.31]} fontSize={0.095} maxWidth={width - 0.55} textAlign="center" anchorX="center" anchorY="middle" color={exhibition.secondary} letterSpacing={0.22}>
+          {exhibition.subtitle}
+        </Text>
+        <Text position={[0, 0.53, 0.31]} fontSize={0.075} maxWidth={width - 0.55} textAlign="center" anchorX="center" anchorY="middle" color="#b7ac9a" letterSpacing={0.18}>
+          {exhibition.genre}  ·  {exhibition.year}
+        </Text>
+        <mesh position={[0, 3.25, 0.57]} onClick={handleClick}>
+          <planeGeometry args={[width - 0.06, height - 0.06]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} side={THREE.DoubleSide} />
         </mesh>
-      ))}
-
-      {/* Top and bottom frame */}
-      {[0.05].map((z) => (
-        <group key={z}>
-          <mesh position={[0, 6.5, z]}>
-            <boxGeometry args={[5.2, 0.14, 0.24]} />
-            <meshStandardMaterial
-              color="#c1a16b"
-              metalness={0.9}
-              roughness={0.2}
-            />
-          </mesh>
-
-          <mesh position={[0, 0.05, z]}>
-            <boxGeometry args={[5.2, 0.14, 0.24]} />
-            <meshStandardMaterial
-              color="#c1a16b"
-              metalness={0.9}
-              roughness={0.2}
-            />
-          </mesh>
-        </group>
-      ))}
-
-      {/* Artist portrait or Future Artists artwork */}
-      {exhibit.portrait ? (
-        <ArtistPortrait
-          path={exhibit.portrait}
-          color={exhibit.color}
-        />
-      ) : (
-        <FutureArtistsArtwork color={exhibit.color} />
-      )}
-
-      {/* Rotating vinyl */}
-      {exhibit.portrait ? (
-        <RotatingVinyl
-          color={exhibit.color}
-          portraitPath={exhibit.portrait}
-          coverPath={exhibit.cover}
-        />
-      ) : (
-        <PlainRotatingVinyl color={exhibit.color} />
-      )}
-
-      {/* Floating artist name */}
-      <FloatingArtistName
-        name={exhibit.artist}
-        color={exhibit.color}
-        z={0.36}
-      />
-
-      {/* Exhibition lighting */}
-      <pointLight
-        position={[0, 4, 1.8]}
-        intensity={22}
-        distance={9}
-        color={exhibit.color}
-      />
-
-      <pointLight
-        position={[-1.4, 3.5, 1.1]}
-        intensity={8}
-        distance={5}
-        color="#f2d6a0"
-      />
-
-      {/* Click interaction */}
-      <mesh
-        position={[0, 3.2, 1.3]}
-        onPointerDown={(event) => event.stopPropagation()}
-        onClick={(event) => {
-          event.stopPropagation();
-          selectExhibition(exhibit, onSelect);
-        }}
-      >
-        <planeGeometry args={[5.3, 6.5]} />
-        <meshBasicMaterial
-          transparent
-          opacity={0}
-          depthWrite={false}
-          side={DoubleSide}
-        />
-      </mesh>
+      </group>
+      {centerpiece && <group>
+        <mesh position={[0, 6.92, 0.04]}><boxGeometry args={[3.9, 0.035, 0.035]} /><meshBasicMaterial color={exhibition.accent} /></mesh>
+        <pointLight position={[0, 6.4, 2.2]} color={exhibition.accent} intensity={26} distance={12} />
+      </group>}
+      {!centerpiece && <pointLight position={[0, 4.2, 1.4]} color={exhibition.accent} intensity={8} distance={7} />}
     </group>
   );
 }
 
-/* -------------------------------------------------------
-   MAIN VINYL ARCHIVE
-------------------------------------------------------- */
-
-export default function VinylArchive({
-  onSelect,
-}: {
-  onSelect: ExhibitionSelect;
-}) {
+export default function VinylArchive({ onSelect }: { onSelect: (item: ExhibitItem) => void }) {
   return (
     <group>
-      {exhibitions.map((exhibit) => (
-        <ExhibitionInstallation
-          key={exhibit.artist}
-          exhibit={exhibit}
-          onSelect={onSelect}
-        />
+      {EXHIBITIONS.map((exhibition, index) => (
+        <ArtistPanel key={exhibition.id} exhibition={exhibition} onSelect={onSelect} centerpiece={exhibition.id === "zubeen-garg"} number={String(index + 1)} />
       ))}
     </group>
   );

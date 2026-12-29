@@ -1,0 +1,20 @@
+MUSEUM OF SOUND — DUA LIPA PRIVATE ARCHIVE BACKGROUND REELS
+
+WHAT THIS UPDATE DOES
+- Moves the five photo reels into a fixed, page-wide background layer.
+- Keeps album and track content in the foreground.
+- Runs three rows left-to-right and two rows right-to-left continuously.
+- Uses a deliberately restrained opacity, but does not blur the photographs.
+- Uses higher-resolution Next Image sizes and quality=95 to keep frames sharp.
+- Preserves the current audio provider and player controls.
+- Adds a Future Nostalgia foreground album feature card.
+
+INSTALL
+1. Back up: src/app/artists/dua-lipa/archive/DuaArchiveExperience.tsx
+2. Back up: src/app/artists/dua-lipa/archive/archive.module.css
+3. Extract this ZIP into E:\museum-of-sound and allow replacement.
+4. Keep the existing AudioProvider.tsx unchanged.
+5. Keep the nine portraits under public/images/artists/dua-lipa/archive/.
+6. Run npm run dev and open /artists/dua-lipa/archive.
+
+The reels are CSS-driven infinite animations. They do not pause on hover. A prefers-reduced-motion setting slows them down instead of disabling movement.

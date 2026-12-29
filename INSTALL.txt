@@ -1,0 +1,31 @@
+MUSEUM OF SOUND — DUA LIPA PRIVATE ARCHIVE UPDATE
+
+WHAT THIS UPDATE CHANGES
+- Reworks /artists/dua-lipa/archive into a restrained editorial record-archive design.
+- Adds five continuously moving full-width photo ribbons using the nine photos supplied in chat.
+- Alternates ribbon direction and speed; hovering a ribbon pauses it. Reduced-motion preferences are respected.
+- Replaces the old PLAY/PLAYING text buttons with compact track controls and a persistent Spotify-inspired player dock.
+- Adds real play/pause, previous/next, playback progress/seek, mute and volume controls.
+- Extends the shared AudioProvider with current track, playback state, duration, progress and transport controls so the archive controls the existing audio element.
+- Optimizes the nine supplied photos as WebP files.
+
+INSTALL
+1. Back up these existing files first:
+   src/components/audio/AudioProvider.tsx
+   src/app/artists/dua-lipa/archive/DuaArchiveExperience.tsx
+   src/app/artists/dua-lipa/archive/archive.module.css
+2. Extract this ZIP directly into your project root (E:\museum-of-sound).
+3. Allow the included files to replace existing files.
+4. Confirm the new image files are in:
+   public/images/artists/dua-lipa/archive/
+5. Restart the development server:
+   npm run dev
+6. Open:
+   http://localhost:3000/artists/dua-lipa/archive
+
+NOTES
+- The archive currently displays the Dua Lipa tracks already registered in SONG_LIBRARY. The current source lists No Lie as the uploaded Dua Lipa track; the UI will show more automatically when more Dua Lipa tracks are added to that library.
+- This update uses the existing AudioProvider; it does not add a second audio element or duplicate playback.
+- The player stays muted only when the shared provider is muted. Volume defaults to the provider's existing 70% setting.
+- Photo chains are decorative image strips, not video reels. They loop continuously in alternating directions.
+- TypeScript/TSX syntax was checked. The package was not run against your local Next.js project, so verify in your local browser after installing.
