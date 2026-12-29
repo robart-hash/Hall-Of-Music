@@ -100,7 +100,6 @@ function MuseumNarration({ item, onClose }: { item: NarrationItem | null; onClos
 
   useEffect(() => {
     if (!item) return;
-    setVisibleText("");
     let index = 0;
     const interval = window.setInterval(() => {
       index += 1;
@@ -167,17 +166,22 @@ function FloatingParticles({ color, count = 180, spread = [22, 10, 34] as [numbe
   color: string; count?: number; spread?: [number, number, number]; size?: number; drift?: number;
 }) {
   const points = useRef<THREE.Points | null>(null);
+  const [spreadX, spreadY, spreadZ] = spread;
   const { base, geometry } = useMemo(() => {
     const data = new Float32Array(count * 3);
     for (let i = 0; i < count; i += 1) {
-      data[i * 3] = (Math.random() - 0.5) * spread[0];
-      data[i * 3 + 1] = Math.random() * spread[1];
-      data[i * 3 + 2] = (Math.random() - 0.5) * spread[2] - 2;
+      // Deterministic distribution keeps the particle cloud stable across renders.
+      const x = ((i * 127.1) % 101) / 101;
+      const y = ((i * 311.7) % 97) / 97;
+      const z = ((i * 74.7) % 89) / 89;
+      data[i * 3] = (x - 0.5) * spreadX;
+      data[i * 3 + 1] = y * spreadY;
+      data[i * 3 + 2] = (z - 0.5) * spreadZ - 2;
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(data.slice(), 3));
     return { base: data, geometry: g };
-  }, [count, spread[0], spread[1], spread[2]]);
+  }, [count, spreadX, spreadY, spreadZ]);
 
   useFrame(({ clock }) => {
     if (!points.current) return;
@@ -186,7 +190,7 @@ function FloatingParticles({ color, count = 180, spread = [22, 10, 34] as [numbe
     const t = clock.elapsedTime;
     for (let i = 0; i < count; i += 1) {
       array[i * 3] = base[i * 3] + Math.sin(t * 0.17 + i * 0.7) * drift;
-      array[i * 3 + 1] = ((base[i * 3 + 1] + t * (0.035 + (i % 5) * 0.006)) % spread[1]);
+      array[i * 3 + 1] = ((base[i * 3 + 1] + t * (0.035 + (i % 5) * 0.006)) % spreadY);
       array[i * 3 + 2] = base[i * 3 + 2] + Math.cos(t * 0.13 + i * 0.4) * drift;
     }
     attr.needsUpdate = true;
